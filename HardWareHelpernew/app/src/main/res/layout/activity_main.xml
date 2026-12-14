@@ -78,14 +78,15 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/btnMemoryGame" />
 
-    <Button
+    <ImageButton
         android:id="@+id/btnMute"
         android:layout_width="50dp"
-        android:layout_height="40dp"
-        android:background="#00E20808"
-        android:textSize="8sp"
-        app:icon="@drawable/volume_16701156"
-        app:iconTint="@color/black"
+        android:layout_height="50dp"
+        android:src="@drawable/volume_16701156"
+        android:background="@android:color/transparent"
+        android:scaleType="fitCenter"
+        android:padding="5dp"
+        android:contentDescription="靜音切換"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
@@ -116,8 +117,7 @@
             android:id="@+id/spinnerMusic"
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:spinnerMode="dropdown"
-            android:textSize="8dp" />
+            android:spinnerMode="dropdown"/>
 
         <!-- 靜音按鈕 -->
 

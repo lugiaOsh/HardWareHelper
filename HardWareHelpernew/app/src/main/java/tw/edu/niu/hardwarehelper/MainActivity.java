@@ -19,7 +19,7 @@ public class MainActivity extends AppCompatActivity {
     ImageButton btnMemoryGame;
 
     Spinner spinnerMusic;
-    Button btnMute;
+    ImageButton btnMute;
 
     // 音樂資源清單
     int[] musicTracks = {
@@ -118,8 +118,10 @@ public class MainActivity extends AppCompatActivity {
 
 
         // 初始化靜音按鈕文字
-        updateMuteButton();
+        //updateMuteButton();
+        btnMute = findViewById(R.id.btnMute);
 
+// 暫時強制顯示靜音圖片
 
         // 靜音 / 取消靜音
         btnMute.setOnClickListener(v -> {
@@ -173,12 +175,17 @@ public class MainActivity extends AppCompatActivity {
 
         if (MusicManager.isMuted()) {
 
-            btnMute.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.mute_17235344,0,0,0);
-
+            btnMute.setImageResource(
+                    R.drawable.mute_17235344
+            );
         } else {
 
-            btnMute.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.volume_16701156,0,0,0);
-        }
+            btnMute.setImageResource(
+                    R.drawable.volume_16701156
+            );        }
+
+
+
     }
 
 

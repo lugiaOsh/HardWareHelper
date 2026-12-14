@@ -4,6 +4,7 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
 
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
 
@@ -13,45 +14,12 @@
 
     <!-- IC翻翻看 -->
 
-    <ImageButton
-        android:id="@+id/btnMemoryGame"
-
-        android:layout_width="300dp"
-        android:layout_height="150dp"
-
-        android:layout_marginTop="70dp"
-
-        android:src="@drawable/ic_memory_cover"
-
-        android:scaleType="fitCenter"
-
-        android:background="@android:color/transparent"
-
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"/>
-
     <!-- 電阻值選擇題 -->
 
-    <ImageButton
-        android:id="@+id/btnQuiz"
-
-        android:layout_width="300dp"
-        android:layout_height="150dp"
-
-        android:layout_marginTop="48dp"
-
-        android:src="@drawable/resistor_quiz_cover"
-
-        android:scaleType="fitCenter"
-
-        android:background="@android:color/transparent"
-
-        app:layout_constraintTop_toBottomOf="@id/btnMemoryGame"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"/>
-
     <!-- IC / 感測器圖鑑 -->
+
+
+    <!-- 背景音樂設定區 -->
 
     <ImageButton
         android:id="@+id/btnEncyclopedia"
@@ -59,16 +27,101 @@
         android:layout_width="300dp"
         android:layout_height="150dp"
 
-        android:layout_marginTop="48dp"
-
-        android:src="@drawable/encyclopedia_cover"
-
-        android:scaleType="fitCenter"
+        android:layout_marginTop="44dp"
 
         android:background="@android:color/transparent"
 
-        app:layout_constraintTop_toBottomOf="@id/btnQuiz"
+        android:scaleType="fitCenter"
+
+        android:src="@drawable/encyclopedia_cover"
+
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.65"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"/>
+        app:layout_constraintTop_toBottomOf="@id/btnQuiz" />
+
+    <ImageButton
+        android:id="@+id/btnMemoryGame"
+
+        android:layout_width="300dp"
+        android:layout_height="150dp"
+
+        android:layout_marginTop="108dp"
+
+        android:background="@android:color/transparent"
+
+        android:scaleType="fitCenter"
+
+        android:src="@drawable/ic_memory_cover"
+
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.65"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <ImageButton
+        android:id="@+id/btnQuiz"
+
+        android:layout_width="300dp"
+        android:layout_height="150dp"
+
+        android:layout_marginTop="52dp"
+
+        android:background="@android:color/transparent"
+
+        android:scaleType="fitCenter"
+
+        android:src="@drawable/resistor_quiz_cover"
+
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.65"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/btnMemoryGame" />
+
+    <Button
+        android:id="@+id/btnMute"
+        android:layout_width="50dp"
+        android:layout_height="40dp"
+        android:background="#00E20808"
+        android:textSize="8sp"
+        app:icon="@drawable/volume_16701156"
+        app:iconTint="@color/black"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <LinearLayout
+        android:id="@+id/musicControlLayout"
+        android:layout_width="179dp"
+        android:layout_height="120dp"
+        android:background="#00FFFFFF"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="16dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <!-- 音樂選擇標題 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:padding="8dp"
+            android:text="背景音樂選擇"
+            android:textAlignment="viewStart"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <!-- 音樂清單 -->
+        <Spinner
+            android:id="@+id/spinnerMusic"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:spinnerMode="dropdown"
+            android:textSize="8dp" />
+
+        <!-- 靜音按鈕 -->
+
+    </LinearLayout>
+
 
 </androidx.constraintlayout.widget.ConstraintLayout>

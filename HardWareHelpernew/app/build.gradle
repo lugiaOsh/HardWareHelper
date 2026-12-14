@@ -2,6 +2,13 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
+// Keep the existing offline features buildable on teammates' machines.
+if (file('google-services.json').isFile()) {
+    apply plugin: 'com.google.gms.google-services'
+} else {
+    logger.warn('Firebase disabled: missing app/google-services.json')
+}
+
 android {
 
     namespace 'tw.edu.niu.hardwarehelper'
@@ -40,6 +47,9 @@ android {
 }
 
 dependencies {
+    implementation platform('com.google.firebase:firebase-bom:35.2.0')
+    implementation 'com.google.firebase:firebase-auth'
+
 
     // AndroidX
     implementation libs.appcompat

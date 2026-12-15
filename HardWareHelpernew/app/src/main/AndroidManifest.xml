@@ -33,9 +33,19 @@
             android:name=".EncyclopediaDetailActivity"
             android:exported="false" />
 
-        <!-- 翻翻看 -->
+        <!-- IC翻翻看 -->
         <activity
             android:name=".MemoryGameActivity"
+            android:exported="false" />
+
+        <!-- 電阻翻翻看 -->
+        <activity
+            android:name=".ResistorMemoryGameActivity"
+            android:exported="false" />
+
+        <!-- 電路符號翻翻看 -->
+        <activity
+            android:name=".CircuitMemoryGameActivity"
             android:exported="false" />
 
         <!-- 電阻測驗 -->
@@ -67,7 +77,13 @@
             </intent-filter>
 
         </activity>
-        <service android:name=".MusicService" android:enabled="true" android:exported="false" />
+
+        <!-- 背景音樂服務 -->
+        <service
+            android:name=".MusicService"
+            android:enabled="true"
+            android:exported="false" />
+
     </application>
 
 </manifest>

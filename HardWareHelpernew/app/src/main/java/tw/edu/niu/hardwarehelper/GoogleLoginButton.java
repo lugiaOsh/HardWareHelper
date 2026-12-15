@@ -10,6 +10,8 @@ import android.util.AttributeSet;
 import android.widget.Toast;
 
 import androidx.core.content.ContextCompat;
+import androidx.credentials.ClearCredentialStateRequest;
+import androidx.credentials.exceptions.ClearCredentialException;
 import androidx.credentials.Credential;
 import androidx.credentials.CredentialManager;
 import androidx.credentials.CredentialManagerCallback;
@@ -26,6 +28,7 @@ import com.bumptech.glide.request.transition.Transition;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -47,11 +50,44 @@ public final class GoogleLoginButton extends MaterialButton {
                 signIn();
                 return;
             }
-            String account = user.getEmail();
-            if (account == null) account = user.getDisplayName();
-            Toast.makeText(getContext(), account == null ? getText() : account,
-                    Toast.LENGTH_LONG).show();
+            String name = user.getDisplayName();
+            String email = user.getEmail();
+            String details = name == null ? "" : name;
+            if (email != null && !email.equals(name)) {
+                details = details.isEmpty() ? email : details + "\n" + email;
+            }
+            new MaterialAlertDialogBuilder(getContext())
+                    .setTitle(R.string.account_title)
+                    .setMessage(details)
+                    .setNegativeButton(R.string.logout_cancel, null)
+                    .setPositiveButton(R.string.logout, (dialog, which) -> signOut(user))
+                    .show();
         });
+    }
+
+    private void signOut(FirebaseUser user) {
+        FirebaseUser current = auth == null ? null : auth.getCurrentUser();
+        if (current == null || !user.getUid().equals(current.getUid())) return;
+        auth.signOut();
+        renderStatus();
+        Toast.makeText(getContext(), R.string.logout_done, Toast.LENGTH_SHORT).show();
+        clearLoginPreferences(getContext().getApplicationContext());
+    }
+
+    // Credential provider cleanup must never block or change Firebase's session UI.
+    private static void clearLoginPreferences(Context app) {
+        CredentialManager.create(app).clearCredentialStateAsync(
+                new ClearCredentialStateRequest(), null, ContextCompat.getMainExecutor(app),
+                new CredentialManagerCallback<Void, ClearCredentialException>() {
+                    @Override
+                    public void onResult(Void result) {
+                    }
+
+                    @Override
+                    public void onError(ClearCredentialException error) {
+                        android.util.Log.w("GoogleLogin", "Could not clear credential preferences");
+                    }
+                });
     }
 
     @Override

@@ -1,3 +1,4 @@
+
 package tw.edu.niu.hardwarehelper;
 
 import android.app.Dialog;
@@ -12,6 +13,7 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import java.util.LinkedHashSet;
 import java.util.Random;
 
 public class ResistorQuizActivity extends AppCompatActivity {
@@ -25,10 +27,10 @@ public class ResistorQuizActivity extends AppCompatActivity {
     Dialog dialoghint;
 
     int level = 0;
-
     int great = 0;
-
     int rightAns = 0;
+
+    private final Random random = new Random();
 
     int[] colors = {
             0xFF000000, // 黑
@@ -46,130 +48,158 @@ public class ResistorQuizActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
         setContentView(R.layout.activity_resistor_quiz);
 
         textLevel = findViewById(R.id.textQuestionNumber);
-
         textRightAnswer = findViewById(R.id.textRightAns);
 
         button1 = findViewById(R.id.button);
-
         button2 = findViewById(R.id.button2);
-
         button3 = findViewById(R.id.button3);
 
         band1 = findViewById(R.id.view);
-
         band2 = findViewById(R.id.view2);
-
         band3 = findViewById(R.id.view3);
 
         textLevel.setText("Q: " + level + " / 10");
-
         textRightAnswer.setText("RA: " + great + " / 10");
 
-        if (level < 10) {
-
-            getARandomQuestion();
-        }
+        getARandomQuestion();
     }
 
+    // 計算三環電阻值
+    private int calculateResistance(int a, int b, int c) {
+        return (a * 10 + b) * (int) Math.pow(10, c);
+    }
+
+    // 產生新題目與選項
     private void getARandomQuestion() {
 
         button1.setBackgroundResource(R.drawable.buttons_option_bg);
-
         button2.setBackgroundResource(R.drawable.buttons_option_bg);
-
         button3.setBackgroundResource(R.drawable.buttons_option_bg);
-
-        Random r = new Random();
 
         int a, b, c;
 
         do {
+            a = random.nextInt(10);
+            b = random.nextInt(10);
+            c = random.nextInt(5);
 
-            a = r.nextInt(10);
-
-            b = r.nextInt(10);
-
-            c = r.nextInt(5);
-
-            band1.setBackgroundColor(colors[a]);
-
-            band2.setBackgroundColor(colors[b]);
-
-            band3.setBackgroundColor(colors[c]);
-
-            rightAns = (a * 10 + b) * (int) Math.pow(10, c);
+            rightAns = calculateResistance(a, b, c);
 
         } while (rightAns == 0);
 
-        int[] option = {
-                rightAns * 10,
-                rightAns / 10,
-                rightAns * 100,
-                rightAns / 100
-        };
+        // 顯示三個電阻色環
+        band1.setBackgroundColor(colors[a]);
+        band2.setBackgroundColor(colors[b]);
+        band3.setBackgroundColor(colors[c]);
 
-        int position = r.nextInt(3) + 1;
+        // 建立三種不同色環誤判的錯誤選項
+        LinkedHashSet<Integer> optionSet = new LinkedHashSet<>();
 
-        int op1, op2;
+        optionSet.add(rightAns);
 
-        do {
+// 第一環數字看錯
+        int wrong1 = calculateResistance((a + 1) % 10, b, c);
 
-            op1 = r.nextInt(4);
+// 第二環數字看錯
+        int wrong2 = calculateResistance(a, (b + 1) % 10, c);
 
-            op2 = r.nextInt(4);
+// 第三環倍率看錯
+        int wrong3 = calculateResistance(a, b, (c + 1) % 5);
 
-        } while (op1 == op2
-                || option[op1] <= 0
-                || option[op2] <= 0);
-
-        if (position == 1) {
-
-            button1.setText("" + rightAns);
-
-            button2.setText("" + option[op1]);
-
-            button3.setText("" + option[op2]);
-
-        } else if (position == 2) {
-
-            button1.setText("" + option[op1]);
-
-            button2.setText("" + rightAns);
-
-            button3.setText("" + option[op2]);
-
-        } else {
-
-            button1.setText("" + option[op2]);
-
-            button2.setText("" + option[op1]);
-
-            button3.setText("" + rightAns);
+// 加入錯誤答案
+        if (wrong1 != rightAns) {
+            optionSet.add(wrong1);
         }
+
+        if (wrong2 != rightAns) {
+            optionSet.add(wrong2);
+        }
+
+        if (wrong3 != rightAns) {
+            optionSet.add(wrong3);
+        }
+
+// 如果已經有三個以上選項，只保留正確答案及兩個錯誤答案
+        while (optionSet.size() > 3) {
+            Integer lastValue = null;
+
+            for (Integer value : optionSet) {
+                if (value != rightAns) {
+                    lastValue = value;
+                }
+            }
+
+            if (lastValue != null) {
+                optionSet.remove(lastValue);
+            }
+        }
+
+// 如果選項不足三個，補充其他錯誤答案
+        while (optionSet.size() < 3) {
+
+            int wrong = calculateResistance(
+                    random.nextInt(10),
+                    random.nextInt(10),
+                    random.nextInt(5)
+            );
+
+            if (wrong != rightAns) {
+                optionSet.add(wrong);
+            }
+        }
+
+// 轉換成陣列
+        int[] options = new int[3];
+
+        int index = 0;
+
+        for (int value : optionSet) {
+            options[index++] = value;
+        }
+
+// 隨機排列三個選項
+        for (int i = options.length - 1; i > 0; i--) {
+
+            int j = random.nextInt(i + 1);
+
+            int temp = options[i];
+            options[i] = options[j];
+            options[j] = temp;
+        }
+
+// 設定按鈕文字
+        button1.setText(String.valueOf(options[0]));
+        button2.setText(String.valueOf(options[1]));
+        button3.setText(String.valueOf(options[2]));
     }
 
     public void onbutton1(View view) {
-
         checkAnswer(button1);
     }
 
     public void onbutton2(View view) {
-
         checkAnswer(button2);
     }
 
     public void onbutton3(View view) {
-
         checkAnswer(button3);
     }
 
     private void checkAnswer(Button button) {
 
-        if (button.getText().toString().equals("" + rightAns)) {
+        // 避免同一題被重複點擊
+        if (!button1.isEnabled()) {
+            return;
+        }
+
+        button1.setEnabled(false);
+        button2.setEnabled(false);
+        button3.setEnabled(false);
+
+        if (button.getText().toString().equals(String.valueOf(rightAns))) {
 
             button.setBackgroundResource(R.drawable.right_answer_bg);
 
@@ -191,6 +221,10 @@ public class ResistorQuizActivity extends AppCompatActivity {
             if (level < 10) {
 
                 getARandomQuestion();
+
+                button1.setEnabled(true);
+                button2.setEnabled(true);
+                button3.setEnabled(true);
 
             } else {
 
@@ -232,16 +266,18 @@ public class ResistorQuizActivity extends AppCompatActivity {
             );
         }
     }
+
+    @Override
     protected void onStart() {
         super.onStart();
-        // 👉 頁面亮起：計動計數器並確保音樂播放
+
         MusicManager.activityStarted(this, R.raw.bgmusic);
     }
 
     @Override
     protected void onStop() {
         super.onStop();
-        // 👉 頁面隱藏：減少計數，若全退則會自動暫停
+
         MusicManager.activityStopped();
     }
 }

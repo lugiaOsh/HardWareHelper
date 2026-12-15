@@ -23,7 +23,8 @@ import androidx.core.content.ContextCompat;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.util.concurrent.Executors;
+import android.widget.TextView;
+import com.bumptech.glide.Glide;
 
 public class AddActivity extends AppCompatActivity {
 
@@ -44,6 +45,7 @@ public class AddActivity extends AppCompatActivity {
     Button btnSave;
 
     private String saveImagePath = "";
+    private int atlasId;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -82,7 +84,42 @@ public class AddActivity extends AppCompatActivity {
 
         spinnerType.setAdapter(adapter);
 
+        Intent source = getIntent();
+        atlasId = source.getIntExtra("atlasId", 0);
+        if (atlasId > 0) {
+            ((TextView) findViewById(R.id.textView2)).setText(R.string.edit_atlas);
+            btnSave.setText(R.string.save_atlas_changes);
+            if (savedInstanceState == null) {
+                editName.setText(source.getStringExtra("name"));
+                editTitle.setText(source.getStringExtra("title"));
+                editDesc.setText(source.getStringExtra("desc"));
+                editApp.setText(source.getStringExtra("application"));
+                editKeyword.setText(source.getStringExtra("keyword"));
+                spinnerType.setSelection("sensor".equalsIgnoreCase(source.getStringExtra("category")) ? 1 : 0);
+                saveImagePath = source.getStringExtra("imagePath");
+            }
+        }
+        if (savedInstanceState != null) saveImagePath = savedInstanceState.getString("imagePath", "");
+        if (saveImagePath != null && !saveImagePath.isEmpty()) {
+            Glide.with(this).load(new File(saveImagePath)).into(imageView);
+        }
+
         btnSave.setOnClickListener(v -> saveItem());
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        state.putString("imagePath", saveImagePath);
+        super.onSaveInstanceState(state);
+    }
+
+    private void replacePhoto(String path) {
+        if (path.isEmpty()) {
+            Toast.makeText(this, R.string.atlas_save_failed, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        saveImagePath = path;
+        Glide.with(this).load(new File(path)).into(imageView);
     }
 
     // 儲存圖片
@@ -173,10 +210,7 @@ public class AddActivity extends AppCompatActivity {
 
                         if (result != null) {
 
-                            imageView.setImageBitmap(result);
-
-                            saveImagePath =
-                                    saveBitmapToInternal(result);
+                            replacePhoto(saveBitmapToInternal(result));
                         }
                     }
             );
@@ -194,10 +228,7 @@ public class AddActivity extends AppCompatActivity {
                             Uri selectedUri =
                                     result.getData().getData();
 
-                            saveImagePath =
-                                    saveToInternalStorage(selectedUri);
-
-                            imageView.setImageURI(selectedUri);
+                            replacePhoto(saveToInternalStorage(selectedUri));
                         }
                     }
             );
@@ -282,25 +313,46 @@ public class AddActivity extends AppCompatActivity {
 
         item.isUserAdded = true;
 
-        Executors.newSingleThreadExecutor().execute(() -> {
-
-            AppDatabase db =
-                    AppDatabase.getInstance(this);
-
-            db.atlasDao().insert(item);
+        btnSave.setEnabled(false);
+        AppDatabase db = AppDatabase.getInstance(this);
+        db.getTransactionExecutor().execute(() -> {
+            try {
+                AtlasDao dao = db.atlasDao();
+                if (atlasId > 0) {
+                    int changed = dao.updateOwned(atlasId, item.ownerUid, item.name, item.title,
+                            item.description, item.category, item.imagePath, item.keyword, item.app);
+                    if (changed != 1) {
+                        saveError(R.string.atlas_unavailable);
+                        return;
+                    }
+                } else {
+                    dao.insert(item);
+                }
+            } catch (android.database.SQLException error) {
+                saveError(R.string.atlas_save_failed);
+                return;
+            }
 
             runOnUiThread(() -> {
 
                 Toast.makeText(
                         this,
-                        "新增成功",
+                        atlasId > 0 ? getString(R.string.atlas_updated) : "新增成功",
                         Toast.LENGTH_SHORT
                 ).show();
 
+                setResult(RESULT_OK);
                 finish();
             });
         });
     }
+    private void saveError(int message) {
+        runOnUiThread(() -> {
+            btnSave.setEnabled(true);
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+        });
+    }
+
     protected void onStart() {
         super.onStart();
         // 👉 頁面亮起：計動計數器並確保音樂播放

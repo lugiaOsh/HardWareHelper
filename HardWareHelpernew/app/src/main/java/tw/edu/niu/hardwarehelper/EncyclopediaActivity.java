@@ -177,6 +177,8 @@ public class EncyclopediaActivity extends AppCompatActivity {
             for (userItem u : userItems) {
 
                 Item item = new Item();
+                if (u.isUserAdded) item.atlasId = u.id;
+                item.keyword = u.keyword;
 
                 item.name = u.name;
 

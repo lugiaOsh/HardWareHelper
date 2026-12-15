@@ -85,6 +85,9 @@ public class ItemAdapter
 
             // 傳完整資料
             intent.putExtra("name", item.name);
+            intent.putExtra("atlasId", item.atlasId);
+            intent.putExtra("category", item.type);
+            intent.putExtra("keyword", item.keyword);
 
             intent.putExtra("title", item.title);
 

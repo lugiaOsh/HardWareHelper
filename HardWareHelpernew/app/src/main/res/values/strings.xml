@@ -1,4 +1,9 @@
 <resources>
+    <string name="edit_atlas">編輯圖鑑</string>
+    <string name="save_atlas_changes">儲存修改</string>
+    <string name="atlas_updated">已儲存修改</string>
+    <string name="atlas_unavailable">項目不存在或帳號已變更，請重新開啟圖鑑</string>
+    <string name="atlas_save_failed">儲存失敗，請再試一次</string>
     <string name="app_name">HardWareHelper</string>
     <string name="google_login">Google 登入</string>
     <string name="google_signed_in">已登入 · 查看帳號</string>

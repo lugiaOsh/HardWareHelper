@@ -23,6 +23,14 @@
             android:layout_marginBottom="8dp"
             android:scaleType="centerInside"/>
 
+        <Button
+            android:id="@+id/editAtlas"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:text="@string/edit_atlas"
+            android:visibility="gone"/>
+
         <!-- 名稱 -->
         <TextView
             android:id="@+id/name"

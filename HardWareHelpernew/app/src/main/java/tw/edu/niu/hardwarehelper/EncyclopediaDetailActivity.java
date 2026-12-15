@@ -1,6 +1,9 @@
 package tw.edu.niu.hardwarehelper;
 
 import android.net.Uri;
+import android.content.Intent;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageView;
@@ -38,6 +41,11 @@ public class EncyclopediaDetailActivity
 
     CardView basicCard;
 
+    private final ActivityResultLauncher<Intent> editor = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK) finish();
+            });
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -65,6 +73,12 @@ public class EncyclopediaDetailActivity
         app = findViewById(R.id.app);
 
         pinConfig = findViewById(R.id.pinConfig);
+        if (getIntent().getIntExtra("atlasId", 0) > 0) {
+            View edit = findViewById(R.id.editAtlas);
+            edit.setVisibility(View.VISIBLE);
+            edit.setOnClickListener(v -> editor.launch(
+                    new Intent(this, AddActivity.class).putExtras(getIntent())));
+        }
 
         // 基本資訊卡片
         basicCard =

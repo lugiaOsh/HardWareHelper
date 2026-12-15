@@ -15,7 +15,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.Executors;
+import java.util.Objects;
 
 import tw.edu.niu.hardwarehelper.adapters.ItemAdapter;
 import tw.edu.niu.hardwarehelper.models.Item;
@@ -70,9 +70,6 @@ public class EncyclopediaActivity extends AppCompatActivity {
         adapter = new ItemAdapter(displayList);
 
         recyclerView.setAdapter(adapter);
-
-        // 初次載入
-        reloadData();
 
         // 搜尋
         searchBox.addTextChangedListener(new TextWatcher() {
@@ -153,14 +150,17 @@ public class EncyclopediaActivity extends AppCompatActivity {
         reloadData();
     }
 
-    // 重新載入資料
-    // 重新載入資料
+    private int loadVersion;
+
     private void reloadData() {
-
-        Executors.newSingleThreadExecutor().execute(() -> {
-
-            // 先清空
-            fullList.clear();
+        int version = ++loadVersion;
+        String owner = AppDatabase.currentOwnerUid(this);
+        AppDatabase db = AppDatabase.getInstance(this);
+        fullList.clear();
+        displayList.clear();
+        adapter.notifyDataSetChanged();
+        db.getQueryExecutor().execute(() -> {
+            List<Item> loaded = new ArrayList<>();
 
             // JSON 圖鑑資料
             List<Item> jsonItems =
@@ -168,15 +168,11 @@ public class EncyclopediaActivity extends AppCompatActivity {
 
             if (jsonItems != null) {
 
-                fullList.addAll(jsonItems);
+                loaded.addAll(jsonItems);
             }
 
             // Room 使用者新增資料
-            AppDatabase db =
-                    AppDatabase.getInstance(this);
-
-            List<userItem> userItems =
-                    db.atlasDao().getAll();
+            List<userItem> userItems = db.atlasDao().getForOwner(owner);
 
             for (userItem u : userItems) {
 
@@ -198,11 +194,13 @@ public class EncyclopediaActivity extends AppCompatActivity {
                 // 使用者新增圖片
                 item.imagePath = u.imagePath;
 
-                fullList.add(item);
+                loaded.add(item);
             }
 
             runOnUiThread(() -> {
-
+                if (isFinishing() || isDestroyed() || version != loadVersion
+                        || !Objects.equals(owner, AppDatabase.currentOwnerUid(this))) return;
+                fullList = loaded;
                 updateList(
                         searchBox.getText()
                                 .toString()

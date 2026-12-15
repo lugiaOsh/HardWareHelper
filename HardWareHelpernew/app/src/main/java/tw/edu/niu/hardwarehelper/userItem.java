@@ -7,6 +7,8 @@ import androidx.room.PrimaryKey;
 public class userItem {
     @PrimaryKey(autoGenerate = true) // 設定 id 為自動產生的主鍵
     public int id;
+    // null 表示此裝置的訪客資料，包含升級前無法辨識擁有者的項目。
+    public String ownerUid;
 
     public String name;
     public String title;

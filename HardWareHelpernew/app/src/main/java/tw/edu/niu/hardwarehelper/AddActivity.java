@@ -263,6 +263,7 @@ public class AddActivity extends AppCompatActivity {
         }
 
         userItem item = new userItem();
+        item.ownerUid = AppDatabase.currentOwnerUid(this);
 
         item.name = name;
 

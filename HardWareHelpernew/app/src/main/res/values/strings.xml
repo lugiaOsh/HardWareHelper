@@ -1,3 +1,13 @@
 <resources>
     <string name="app_name">HardWareHelper</string>
+    <string name="google_login">Google 登入</string>
+    <string name="google_login_busy">登入中…</string>
+    <string name="google_login_ok">Google 登入成功</string>
+    <string name="google_login_cancel">已取消登入</string>
+    <string name="google_login_setup">尚未設定 Firebase，請檢查 google-services.json</string>
+    <string name="google_login_account">請先在裝置設定中新增 Google 帳戶，再試一次</string>
+    <string name="google_login_provider">無法使用 Google 登入，請安裝或更新 Google Play 服務</string>
+    <string name="google_login_failed">登入失敗，請檢查網路與 Google Play 服務後重試</string>
+    <!-- Public Web OAuth client ID for hardwarehelper-33731. -->
+    <string name="google_login_client_id" translatable="false">530563146560-pj1sphcvc9ro35nuar2h9c0d0aplnrj0.apps.googleusercontent.com</string>
 </resources>

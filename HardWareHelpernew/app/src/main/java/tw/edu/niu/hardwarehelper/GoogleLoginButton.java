@@ -3,6 +3,8 @@ package tw.edu.niu.hardwarehelper;
 import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.graphics.drawable.Drawable;
+import android.net.Uri;
 import android.os.CancellationSignal;
 import android.util.AttributeSet;
 import android.widget.Toast;
@@ -18,19 +20,89 @@ import androidx.credentials.exceptions.GetCredentialException;
 import androidx.credentials.exceptions.GetCredentialProviderConfigurationException;
 import androidx.credentials.exceptions.NoCredentialException;
 
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.request.target.CustomTarget;
+import com.bumptech.glide.request.transition.Transition;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import com.google.android.material.button.MaterialButton;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.GoogleAuthProvider;
 
 public final class GoogleLoginButton extends MaterialButton {
     private CancellationSignal pending;
+    private FirebaseAuth auth;
+    private CustomTarget<Drawable> avatar;
+    private final int loginPadding;
+    private final FirebaseAuth.AuthStateListener listener = ignored -> renderStatus();
 
     public GoogleLoginButton(Context context, AttributeSet attrs) {
         super(context, attrs);
-        setOnClickListener(view -> signIn());
+        loginPadding = getPaddingStart();
+        setOnClickListener(view -> {
+            FirebaseUser user = auth == null ? null : auth.getCurrentUser();
+            if (user == null) {
+                signIn();
+                return;
+            }
+            String account = user.getEmail();
+            if (account == null) account = user.getDisplayName();
+            Toast.makeText(getContext(), account == null ? getText() : account,
+                    Toast.LENGTH_LONG).show();
+        });
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (!isInEditMode() && !FirebaseApp.getApps(getContext()).isEmpty()) {
+            auth = FirebaseAuth.getInstance();
+            auth.addAuthStateListener(listener);
+        }
+        renderStatus();
+    }
+
+    private void renderStatus() {
+        clearAvatar();
+        FirebaseUser user = auth == null ? null : auth.getCurrentUser();
+        setEnabled(pending == null);
+        if (pending != null || user == null) {
+            setContentDescription(null);
+            setPaddingRelative(loginPadding, 0, loginPadding, 0);
+            setText(pending != null ? R.string.google_login_busy : R.string.google_login);
+            return;
+        }
+        setContentDescription(getResources().getString(R.string.google_signed_in));
+        setText(null);
+        int inset = Math.round(4 * getResources().getDisplayMetrics().density);
+        setPaddingRelative(inset, 0, inset, 0);
+        setIconResource(R.drawable.ic_signed_in);
+        Uri photo = user.getPhotoUrl();
+        if (photo == null || !"https".equalsIgnoreCase(photo.getScheme())) return;
+        int size = getIconSize();
+        avatar = new CustomTarget<Drawable>(size, size) {
+            @Override
+            public void onResourceReady(Drawable image, Transition<? super Drawable> transition) {
+                if (avatar == this) setIcon(image);
+            }
+
+            @Override
+            public void onLoadCleared(Drawable placeholder) {
+                if (avatar == this) setIconResource(R.drawable.ic_signed_in);
+            }
+        };
+        Glide.with(getContext().getApplicationContext()).load(photo).circleCrop().into(avatar);
+    }
+
+    private void clearAvatar() {
+        setIcon(null);
+        if (avatar != null) {
+            CustomTarget<Drawable> previous = avatar;
+            avatar = null;
+            Glide.with(getContext().getApplicationContext()).clear(previous);
+        }
     }
 
     private void signIn() {
@@ -50,8 +122,7 @@ public final class GoogleLoginButton extends MaterialButton {
                 .addCredentialOption(option).build();
         CancellationSignal signal = new CancellationSignal();
         pending = signal;
-        setEnabled(false);
-        setText(R.string.google_login_busy);
+        renderStatus();
 
         CredentialManager.create(host).getCredentialAsync(host, request, signal,
                 ContextCompat.getMainExecutor(host),
@@ -99,20 +170,18 @@ public final class GoogleLoginButton extends MaterialButton {
     private void finishLogin(CancellationSignal signal, int message) {
         if (signal != pending) return;
         pending = null;
-        setEnabled(true);
-        setText(R.string.google_login);
+        renderStatus();
         Toast.makeText(getContext(), message, Toast.LENGTH_LONG).show();
     }
 
     @Override
     protected void onDetachedFromWindow() {
+        clearAvatar();
+        if (auth != null) auth.removeAuthStateListener(listener);
+        auth = null;
         CancellationSignal signal = pending;
         pending = null;
-        if (signal != null) {
-            signal.cancel();
-            setEnabled(true);
-            setText(R.string.google_login);
-        }
+        if (signal != null) signal.cancel();
         super.onDetachedFromWindow();
     }
 }

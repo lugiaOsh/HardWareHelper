@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">HardWareHelper</string>
     <string name="google_login">Google 登入</string>
+    <string name="google_signed_in">已登入 · 查看帳號</string>
     <string name="google_login_busy">登入中…</string>
     <string name="google_login_ok">Google 登入成功</string>
     <string name="google_login_cancel">已取消登入</string>

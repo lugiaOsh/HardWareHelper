@@ -7,6 +7,9 @@ import java.util.List;
 
 @Dao
 public interface AtlasDao {
+    @Query("DELETE FROM user_atlas WHERE id=:id AND ownerUid IS :owner AND isUserAdded=1")
+    int deleteOwned(int id, String owner);
+
     @Insert
     void insert(userItem item);
 

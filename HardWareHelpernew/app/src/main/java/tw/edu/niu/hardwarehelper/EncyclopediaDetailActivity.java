@@ -7,6 +7,8 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageView;
+import android.widget.Toast;
+import androidx.appcompat.app.AlertDialog;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -73,9 +75,18 @@ public class EncyclopediaDetailActivity
         app = findViewById(R.id.app);
 
         pinConfig = findViewById(R.id.pinConfig);
-        if (getIntent().getIntExtra("atlasId", 0) > 0) {
+        int atlasId = getIntent().getIntExtra("atlasId", 0);
+        if (atlasId > 0) {
+            findViewById(R.id.atlasActions).setVisibility(View.VISIBLE);
             View edit = findViewById(R.id.editAtlas);
-            edit.setVisibility(View.VISIBLE);
+            View delete = findViewById(R.id.deleteAtlas);
+            delete.setOnClickListener(v -> new AlertDialog.Builder(this)
+                    .setTitle(R.string.delete_atlas)
+                    .setMessage(getString(R.string.delete_atlas_message, name.getText()))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.confirm_delete_atlas,
+                            (dialog, which) -> deleteAtlas(atlasId, edit, delete))
+                    .show());
             edit.setOnClickListener(v -> editor.launch(
                     new Intent(this, AddActivity.class).putExtras(getIntent())));
         }
@@ -239,6 +250,34 @@ public class EncyclopediaDetailActivity
                 pinConfig.setVisibility(View.GONE);
             }
         }
+    }
+
+    private void deleteAtlas(int id, View edit, View delete) {
+        edit.setEnabled(false);
+        delete.setEnabled(false);
+        String owner = AppDatabase.currentOwnerUid(this);
+        AppDatabase db = AppDatabase.getInstance(this);
+        db.getTransactionExecutor().execute(() -> {
+            int result;
+            try {
+                result = db.atlasDao().deleteOwned(id, owner);
+            } catch (android.database.SQLException error) {
+                result = -1;
+            }
+            final int count = result;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (count < 0) {
+                    edit.setEnabled(true);
+                    delete.setEnabled(true);
+                    Toast.makeText(this, R.string.atlas_delete_failed, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                Toast.makeText(this, count == 1 ? R.string.atlas_deleted : R.string.atlas_unavailable,
+                        Toast.LENGTH_SHORT).show();
+                finish();
+            });
+        });
     }
 
     private String safeText(String text) {

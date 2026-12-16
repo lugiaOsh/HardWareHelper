@@ -1,4 +1,9 @@
 <resources>
+    <string name="delete_atlas">刪除圖鑑</string>
+    <string name="delete_atlas_message">確定要刪除「%1$s」嗎？刪除後無法復原。</string>
+    <string name="confirm_delete_atlas">刪除</string>
+    <string name="atlas_deleted">已刪除圖鑑項目</string>
+    <string name="atlas_delete_failed">刪除失敗，請再試一次</string>
     <string name="edit_atlas">編輯圖鑑</string>
     <string name="save_atlas_changes">儲存修改</string>
     <string name="atlas_updated">已儲存修改</string>

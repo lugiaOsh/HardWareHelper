@@ -15,11 +15,18 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 import tw.edu.niu.hardwarehelper.adapters.ItemAdapter;
 import tw.edu.niu.hardwarehelper.models.Item;
 import tw.edu.niu.hardwarehelper.utils.JsonUtils;
+
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import java.util.HashSet;
+import java.util.Set;
+import android.widget.Toast;
 
 public class EncyclopediaActivity extends AppCompatActivity {
 
@@ -27,7 +34,7 @@ public class EncyclopediaActivity extends AppCompatActivity {
 
     EditText searchBox;
 
-    Button btnAll, btnIC, btnSensor, buttonAdd;
+    Button btnAll, btnIC, btnSensor, btnFavorites, buttonAdd;
 
     TextView emptyView;
 
@@ -36,7 +43,9 @@ public class EncyclopediaActivity extends AppCompatActivity {
     List<Item> displayList;
 
     ItemAdapter adapter;
-
+    private final Set<String> favoriteKeys = new HashSet<>();
+    // 記錄正在處理的收藏操作
+    private final Set<String> pendingFavoriteKeys = new HashSet<>();
     String currentFilter = "ALL";
 
     @Override
@@ -54,7 +63,7 @@ public class EncyclopediaActivity extends AppCompatActivity {
         btnIC = findViewById(R.id.btnIC);
 
         btnSensor = findViewById(R.id.btnSensor);
-
+        btnFavorites = findViewById(R.id.btnFavorites);
         buttonAdd = findViewById(R.id.button);
 
         emptyView = findViewById(R.id.emptyView);
@@ -67,10 +76,38 @@ public class EncyclopediaActivity extends AppCompatActivity {
 
         displayList = new ArrayList<>();
 
-        adapter = new ItemAdapter(displayList);
+        adapter = new ItemAdapter(
+                displayList,
+                new ItemAdapter.FavoriteActions() {
+
+                    @Override
+                    public boolean isFavorite(Item item) {
+
+                        return isItemFavorite(item);
+                    }
+
+                    @Override
+                    public boolean isPending(Item item) {
+
+                        String key = FavoriteKeys.itemKey(
+                                item.atlasId,
+                                item.name
+                        );
+
+                        return key == null
+                                || pendingFavoriteKeys.contains(key);
+                    }
+
+                    @Override
+                    public void onFavoriteClick(Item item) {
+
+                        toggleItemFavorite(item);
+                    }
+                }
+        );
 
         recyclerView.setAdapter(adapter);
-
+        updateFilterButtons();
         // 搜尋
         searchBox.addTextChangedListener(new TextWatcher() {
 
@@ -86,9 +123,7 @@ public class EncyclopediaActivity extends AppCompatActivity {
                                       int before,
                                       int count) {
 
-                updateList(
-                        s.toString().toLowerCase()
-                );
+                updateList(s.toString());
             }
 
             @Override
@@ -100,11 +135,9 @@ public class EncyclopediaActivity extends AppCompatActivity {
 
             currentFilter = "ALL";
 
-            updateList(
-                    searchBox.getText()
-                            .toString()
-                            .toLowerCase()
-            );
+            updateFilterButtons();
+
+            updateList(searchBox.getText().toString());
         });
 
         // IC
@@ -112,11 +145,9 @@ public class EncyclopediaActivity extends AppCompatActivity {
 
             currentFilter = "IC";
 
-            updateList(
-                    searchBox.getText()
-                            .toString()
-                            .toLowerCase()
-            );
+            updateFilterButtons();
+
+            updateList(searchBox.getText().toString());
         });
 
         // 感測器
@@ -124,13 +155,19 @@ public class EncyclopediaActivity extends AppCompatActivity {
 
             currentFilter = "sensor";
 
-            updateList(
-                    searchBox.getText()
-                            .toString()
-                            .toLowerCase()
-            );
-        });
+            updateFilterButtons();
 
+            updateList(searchBox.getText().toString());
+        });
+        // 我的收藏
+        btnFavorites.setOnClickListener(v -> {
+
+            currentFilter = "FAVORITES";
+
+            updateFilterButtons();
+
+            updateList(searchBox.getText().toString());
+        });
         // 新增
         buttonAdd.setOnClickListener(v -> {
 
@@ -155,9 +192,12 @@ public class EncyclopediaActivity extends AppCompatActivity {
     private void reloadData() {
         int version = ++loadVersion;
         String owner = AppDatabase.currentOwnerUid(this);
+        String favoriteOwner = FavoriteKeys.ownerKey(this);
         AppDatabase db = AppDatabase.getInstance(this);
+
         fullList.clear();
         displayList.clear();
+        favoriteKeys.clear();
         adapter.notifyDataSetChanged();
         db.getQueryExecutor().execute(() -> {
             List<Item> loaded = new ArrayList<>();
@@ -198,16 +238,18 @@ public class EncyclopediaActivity extends AppCompatActivity {
 
                 loaded.add(item);
             }
-
+            // 從 Room 讀取目前使用者的收藏資料
+            List<String> loadedFavorites =
+                    db.favoriteDao().getFavoriteKeys(favoriteOwner);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed() || version != loadVersion
-                        || !Objects.equals(owner, AppDatabase.currentOwnerUid(this))) return;
+                        || !Objects.equals(owner, AppDatabase.currentOwnerUid(this))
+                        || !favoriteOwner.equals(FavoriteKeys.ownerKey(this))) return;
                 fullList = loaded;
-                updateList(
-                        searchBox.getText()
-                                .toString()
-                                .toLowerCase()
-                );
+                // 更新收藏清單
+                favoriteKeys.clear();
+                favoriteKeys.addAll(loadedFavorites);
+                updateList(searchBox.getText().toString());
             });
         });
     }
@@ -217,39 +259,57 @@ public class EncyclopediaActivity extends AppCompatActivity {
 
         displayList.clear();
 
+        // 統一大小寫及移除前後空白
+        String query = normalizeText(keyword);
+
+        // 支援多關鍵詞搜尋
+        String[] keywords = query.isEmpty()
+                ? new String[0]
+                : query.split("\\s+");
+
         for (Item item : fullList) {
 
-            if (item.type == null) continue;
+            // 我的收藏分類
+            if (currentFilter.equals("FAVORITES")) {
 
-            // 分類篩選
-            if (!currentFilter.equals("ALL")
-                    && !item.type.equalsIgnoreCase(
-                    currentFilter
-            )) {
+                if (!isItemFavorite(item)) {
+                    continue;
+                }
 
-                continue;
+            } else if (!currentFilter.equals("ALL")) {
+
+                // 原本的 IC、Sensor 分類
+                if (item.type == null
+                        || !item.type.equalsIgnoreCase(currentFilter)) {
+                    continue;
+                }
             }
 
-            String name =
-                    item.name == null
-                            ? ""
-                            : item.name.toLowerCase();
+            // 整合所有可搜尋欄位
+            String searchableText =
+                    normalizeText(item.name) + " " +
+                            normalizeText(item.title) + " " +
+                            normalizeText(item.desc) + " " +
+                            normalizeText(item.keyword) + " " +
+                            normalizeText(item.application) + " " +
+                            normalizeText(item.type) + " " +
+                            normalizeText(item.voltage) + " " +
+                            normalizeText(item.packageName) + " " +
+                            normalizeText(item.pins) + " " +
+                            normalizeText(item.pinConfig);
 
-            String title =
-                    item.title == null
-                            ? ""
-                            : item.title.toLowerCase();
+            // 確認所有關鍵詞是否符合
+            boolean matched = true;
 
-            String desc =
-                    item.desc == null
-                            ? ""
-                            : item.desc.toLowerCase();
+            for (String word : keywords) {
 
-            // 搜尋
-            if (name.contains(keyword)
-                    || title.contains(keyword)
-                    || desc.contains(keyword)) {
+                if (!searchableText.contains(word)) {
+                    matched = false;
+                    break;
+                }
+            }
 
+            if (matched) {
                 displayList.add(item);
             }
         }
@@ -257,17 +317,185 @@ public class EncyclopediaActivity extends AppCompatActivity {
         adapter.notifyDataSetChanged();
 
         // 空資料提示
-        if (displayList.size() == 0) {
+        if (displayList.isEmpty()) {
 
             emptyView.setVisibility(View.VISIBLE);
-
             recyclerView.setVisibility(View.GONE);
 
         } else {
 
             emptyView.setVisibility(View.GONE);
-
             recyclerView.setVisibility(View.VISIBLE);
+        }
+    }
+    // 判斷指定圖鑑是否已收藏
+    private boolean isItemFavorite(Item item) {
+
+        String key = FavoriteKeys.itemKey(
+                item.atlasId,
+                item.name
+        );
+
+        return key != null && favoriteKeys.contains(key);
+    }
+    // 切換圖鑑卡片的收藏狀態
+    private void toggleItemFavorite(Item item) {
+
+        String itemKey = FavoriteKeys.itemKey(
+                item.atlasId,
+                item.name
+        );
+
+        // 避免無效識別及重複操作
+        if (itemKey == null
+                || pendingFavoriteKeys.contains(itemKey)) {
+            return;
+        }
+
+        String ownerKey = FavoriteKeys.ownerKey(this);
+
+        AppDatabase db = AppDatabase.getInstance(this);
+
+        int version = loadVersion;
+
+        // 標記正在處理
+        pendingFavoriteKeys.add(itemKey);
+
+        adapter.notifyDataSetChanged();
+
+        db.getTransactionExecutor().execute(() -> {
+
+            try {
+
+                boolean favorite = db.runInTransaction(() -> {
+
+                    FavoriteDao dao = db.favoriteDao();
+
+                    boolean current =
+                            dao.isFavorite(ownerKey, itemKey) > 0;
+
+                    if (current) {
+
+                        // 取消收藏
+                        dao.deleteFavorite(ownerKey, itemKey);
+
+                    } else {
+
+                        // 新增收藏
+                        dao.insert(new FavoriteItem(
+                                ownerKey,
+                                itemKey,
+                                System.currentTimeMillis()
+                        ));
+                    }
+
+                    return !current;
+                });
+
+                runOnUiThread(() -> {
+
+                    pendingFavoriteKeys.remove(itemKey);
+
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+
+                    // 避免帳號切換或重新載入造成資料不一致
+                    if (!ownerKey.equals(FavoriteKeys.ownerKey(this))
+                            || version != loadVersion) {
+
+                        reloadData();
+                        return;
+                    }
+
+                    // 即時更新收藏清單
+                    if (favorite) {
+
+                        favoriteKeys.add(itemKey);
+
+                    } else {
+
+                        favoriteKeys.remove(itemKey);
+                    }
+
+                    // 重新整理目前分類與搜尋結果
+                    updateList(searchBox.getText().toString());
+
+                    Toast.makeText(
+                            this,
+                            favorite ? "已加入收藏" : "已取消收藏",
+                            Toast.LENGTH_SHORT
+                    ).show();
+                });
+
+            } catch (Exception e) {
+
+                android.util.Log.e(
+                        "AtlasFavorite",
+                        "卡片收藏操作失敗",
+                        e
+                );
+
+                runOnUiThread(() -> {
+
+                    pendingFavoriteKeys.remove(itemKey);
+
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+
+                    reloadData();
+
+                    Toast.makeText(
+                            this,
+                            "收藏操作失敗",
+                            Toast.LENGTH_SHORT
+                    ).show();
+                });
+            }
+        });
+    }
+    // 統一搜尋文字格式
+    private String normalizeText(String text) {
+
+        if (text == null) {
+            return "";
+        }
+
+        return text.trim().toLowerCase(Locale.ROOT);
+    }
+    // 更新分類按鈕的選取狀態
+    private void updateFilterButtons() {
+
+        setFilterButtonStyle(btnAll, currentFilter.equals("ALL"));
+
+        setFilterButtonStyle(btnIC, currentFilter.equals("IC"));
+
+        setFilterButtonStyle(btnSensor, currentFilter.equals("sensor"));
+
+        setFilterButtonStyle(btnFavorites, currentFilter.equals("FAVORITES"));
+    }
+
+    // 設定分類按鈕顏色
+    private void setFilterButtonStyle(Button button, boolean selected) {
+
+        button.setSelected(selected);
+
+        if (selected) {
+
+            button.setBackgroundTintList(
+                    ColorStateList.valueOf(Color.parseColor("#6750A4"))
+            );
+
+            button.setTextColor(Color.WHITE);
+
+        } else {
+
+            button.setBackgroundTintList(
+                    ColorStateList.valueOf(Color.parseColor("#EADDFF"))
+            );
+
+            button.setTextColor(Color.parseColor("#21005D"));
         }
     }
     protected void onStart() {

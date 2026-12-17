@@ -16,15 +16,37 @@ import java.util.List;
 import tw.edu.niu.hardwarehelper.EncyclopediaDetailActivity;
 import tw.edu.niu.hardwarehelper.R;
 import tw.edu.niu.hardwarehelper.models.Item;
-
+import android.graphics.Color;
 public class ItemAdapter
         extends RecyclerView.Adapter<ItemAdapter.ViewHolder> {
 
     List<Item> itemList;
 
+    // 收藏操作介面
+    public interface FavoriteActions {
+
+        boolean isFavorite(Item item);
+
+        boolean isPending(Item item);
+
+        void onFavoriteClick(Item item);
+    }
+
+    private final FavoriteActions favoriteActions;
+
+    // 保留原本的建構子
     public ItemAdapter(List<Item> itemList) {
 
+        this(itemList, null);
+    }
+
+    // 支援收藏功能的建構子
+    public ItemAdapter(
+            List<Item> itemList,
+            FavoriteActions favoriteActions) {
+
         this.itemList = itemList;
+        this.favoriteActions = favoriteActions;
     }
 
     @NonNull
@@ -74,7 +96,51 @@ public class ItemAdapter
 
             holder.imageView.setImageResource(imageId);
         }
+        // 愛心收藏按鈕
+        if (favoriteActions != null) {
 
+            holder.btnCardFavorite.setVisibility(View.VISIBLE);
+
+            boolean favorite = favoriteActions.isFavorite(item);
+
+            // 根據收藏狀態設定愛心
+            holder.btnCardFavorite.setText(
+                    favorite ? "♥" : "♡"
+            );
+
+            holder.btnCardFavorite.setTextColor(
+                    Color.parseColor(
+                            favorite ? "#D32F2F" : "#6750A4"
+                    )
+            );
+
+            holder.btnCardFavorite.setContentDescription(
+                    favorite ? "取消收藏" : "加入收藏"
+            );
+
+            // 資料庫處理期間禁止重複點擊
+            holder.btnCardFavorite.setEnabled(
+                    !favoriteActions.isPending(item)
+            );
+
+            holder.btnCardFavorite.setOnClickListener(v -> {
+
+                int currentPosition =
+                        holder.getBindingAdapterPosition();
+
+                if (currentPosition != RecyclerView.NO_POSITION) {
+
+                    favoriteActions.onFavoriteClick(
+                            itemList.get(currentPosition)
+                    );
+                }
+            });
+
+        } else {
+
+            holder.btnCardFavorite.setVisibility(View.GONE);
+            holder.btnCardFavorite.setOnClickListener(null);
+        }
         // 點擊卡片
         holder.itemView.setOnClickListener(v -> {
 
@@ -126,12 +192,15 @@ public class ItemAdapter
 
         TextView textView;
 
+        TextView btnCardFavorite;
+
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
 
             imageView = itemView.findViewById(R.id.imageView);
 
             textView = itemView.findViewById(R.id.textView);
+            btnCardFavorite = itemView.findViewById(R.id.btnCardFavorite);
         }
     }
 }

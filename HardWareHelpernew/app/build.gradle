@@ -9,6 +9,16 @@ if (file('google-services.json').isFile()) {
     logger.warn('Firebase disabled: missing app/google-services.json')
 }
 
+// Optional project-specific signing for teammates. Never use it for release.
+def teamDir = rootProject.file('.team-debug')
+def teamStore = new File(teamDir, 'hardwarehelper.p12')
+def teamPassword = new File(teamDir, 'store-password.txt')
+def useTeamDebug = !new File(teamDir, 'use-local-signing').exists() &&
+        (teamStore.exists() || teamPassword.exists())
+if (useTeamDebug && (!teamStore.isFile() || !teamPassword.isFile())) {
+    throw new GradleException('Incomplete .team-debug folder. Extract the full team package.')
+}
+
 android {
 
     namespace 'tw.edu.niu.hardwarehelper'
@@ -28,7 +38,24 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (useTeamDebug) {
+            teamDebug {
+                storeFile teamStore
+                storeType 'PKCS12'
+                storePassword teamPassword.getText('UTF-8').trim()
+                keyAlias 'hardwarehelper-debug'
+                keyPassword teamPassword.getText('UTF-8').trim()
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            if (useTeamDebug) {
+                signingConfig signingConfigs.teamDebug
+            }
+        }
 
         release {
 

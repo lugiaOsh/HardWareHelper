@@ -13,3 +13,8 @@
 .externalNativeBuild
 .cxx
 local.properties
+/.team-debug/
+/HardWareHelper-team-debug.zip
+*.p12
+*.jks
+*.keystore

@@ -26,6 +26,9 @@ import com.bumptech.glide.Glide;
 import com.bumptech.glide.request.target.CustomTarget;
 import com.bumptech.glide.request.transition.Transition;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+import com.google.firebase.FirebaseNetworkException;
+import com.google.firebase.auth.FirebaseAuthException;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -60,6 +63,7 @@ public final class GoogleLoginButton extends MaterialButton {
                     .setTitle(R.string.account_title)
                     .setMessage(details)
                     .setNegativeButton(R.string.logout_cancel, null)
+                    .setNeutralButton(R.string.switch_google_account, (dialog, which) -> signIn())
                     .setPositiveButton(R.string.logout, (dialog, which) -> signOut(user))
                     .show();
         });
@@ -152,13 +156,26 @@ public final class GoogleLoginButton extends MaterialButton {
             return;
         }
 
-        GetSignInWithGoogleOption option = new GetSignInWithGoogleOption.Builder(
-                getResources().getString(R.string.google_login_client_id)).build();
-        GetCredentialRequest request = new GetCredentialRequest.Builder()
-                .addCredentialOption(option).build();
         CancellationSignal signal = new CancellationSignal();
         pending = signal;
         renderStatus();
+        requestAccount((Activity) host, signal, false);
+    }
+
+    private void requestAccount(Activity host, CancellationSignal signal, boolean fallback) {
+        String clientId = getResources().getString(R.string.google_login_client_id);
+        GetCredentialRequest.Builder builder = new GetCredentialRequest.Builder();
+        if (fallback) {
+            builder.addCredentialOption(new GetGoogleIdOption.Builder()
+                    .setServerClientId(clientId)
+                    .setFilterByAuthorizedAccounts(false)
+                    .setAutoSelectEnabled(false)
+                    .build());
+        } else {
+            // The explicit Google button also supports adding an account to the device.
+            builder.addCredentialOption(new GetSignInWithGoogleOption.Builder(clientId).build());
+        }
+        GetCredentialRequest request = builder.build();
 
         CredentialManager.create(host).getCredentialAsync(host, request, signal,
                 ContextCompat.getMainExecutor(host),
@@ -171,6 +188,11 @@ public final class GoogleLoginButton extends MaterialButton {
 
                     @Override
                     public void onError(GetCredentialException error) {
+                        if (signal != pending) return;
+                        if (!fallback && error instanceof NoCredentialException) {
+                            requestAccount(host, signal, true);
+                            return;
+                        }
                         int message = R.string.google_login_failed;
                         if (error instanceof GetCredentialCancellationException) {
                             message = R.string.google_login_cancel;
@@ -199,8 +221,18 @@ public final class GoogleLoginButton extends MaterialButton {
         }
         FirebaseAuth.getInstance()
                 .signInWithCredential(GoogleAuthProvider.getCredential(token, null))
-                .addOnCompleteListener(task -> finishLogin(signal, task.isSuccessful()
-                        ? R.string.google_login_ok : R.string.google_login_failed));
+                .addOnCompleteListener(task -> {
+                    if (task.isSuccessful()) {
+                        finishLogin(signal, R.string.google_login_ok);
+                        return;
+                    }
+                    Exception error = task.getException();
+                    if (error instanceof FirebaseAuthException) {
+                        android.util.Log.w("GoogleLogin", ((FirebaseAuthException) error).getErrorCode());
+                    }
+                    finishLogin(signal, error instanceof FirebaseNetworkException
+                            ? R.string.google_login_network : R.string.google_login_failed);
+                });
     }
 
     private void finishLogin(CancellationSignal signal, int message) {

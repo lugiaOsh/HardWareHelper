@@ -75,39 +75,41 @@
             app:srcCompat="@drawable/resistor_base"/>
 
         <!-- 色帶 -->
+
         <View
             android:id="@+id/view"
-            android:layout_width="18dp"
-            android:layout_height="105dp"
+            android:layout_width="20dp"
+            android:layout_height="80dp"
+            android:layout_marginTop="10dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintHorizontal_bias="0.124"
+            app:layout_constraintHorizontal_bias="0.12"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="@+id/imageView"
-            app:layout_constraintVertical_bias="0.469"/>
+            app:layout_constraintVertical_bias="0.469" />
 
         <View
             android:id="@+id/view2"
-            android:layout_width="17dp"
-            android:layout_height="80dp"
-            android:layout_marginTop="176dp"
+            android:layout_width="20dp"
+            android:layout_height="58dp"
+            android:layout_marginTop="190dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintHorizontal_bias="0.107"
+            app:layout_constraintHorizontal_bias="0.098"
             app:layout_constraintStart_toEndOf="@+id/view"
             app:layout_constraintTop_toTopOf="@+id/imageView"
-            app:layout_constraintVertical_bias="0.014"/>
+            app:layout_constraintVertical_bias="0.023" />
 
         <View
             android:id="@+id/view3"
-            android:layout_width="17dp"
-            android:layout_height="80dp"
+            android:layout_width="20dp"
+            android:layout_height="58dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintHorizontal_bias="0.054"
+            app:layout_constraintHorizontal_bias="0.033"
             app:layout_constraintStart_toEndOf="@id/view2"
             app:layout_constraintTop_toTopOf="@+id/imageView"
-            app:layout_constraintVertical_bias="0.465"/>
+            app:layout_constraintVertical_bias="0.482" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

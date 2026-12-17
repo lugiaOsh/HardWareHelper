@@ -22,7 +22,6 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.HardWareHelper">
-
         <!-- 新增頁 -->
         <activity
             android:name=".AddActivity"
@@ -83,6 +82,18 @@
             android:name=".MusicService"
             android:enabled="true"
             android:exported="false" />
+        <!-- 圖鑑圖片分享 -->
+        <provider
+            android:name=".AtlasShareProvider"
+            android:authorities="${applicationId}.atlas.share"
+            android:exported="false"
+            android:grantUriPermissions="true">
+
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/atlas_share_paths" />
+
+        </provider>
 
     </application>
 

@@ -77,7 +77,14 @@
 
             android:text="IC"
             android:textSize="20sp"/>
-
+        <Button
+            android:id="@+id/btnFavorites"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:backgroundTint="#EADDFF"
+            android:textColor="#21005D"
+            android:text="收藏"
+            android:textSize="12sp" />
         <!-- + -->
 
         <Button

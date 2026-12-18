@@ -89,10 +89,7 @@ public class EncyclopediaActivity extends AppCompatActivity {
                     @Override
                     public boolean isPending(Item item) {
 
-                        String key = FavoriteKeys.itemKey(
-                                item.atlasId,
-                                item.name
-                        );
+                        String key = keyFor(item);
 
                         return key == null
                                 || pendingFavoriteKeys.contains(key);
@@ -208,7 +205,19 @@ public class EncyclopediaActivity extends AppCompatActivity {
 
             if (jsonItems != null) {
 
-                loaded.addAll(jsonItems);
+                java.util.Map<String, BuiltinChange> changes = new java.util.HashMap<>();
+                for (BuiltinChange change : db.atlasDao().builtinChanges(favoriteOwner)) {
+                    changes.put(change.itemKey, change);
+                }
+                for (Item item : jsonItems) {
+                    item.builtinKey = FavoriteKeys.itemKey(0, item.name);
+                    BuiltinChange change = changes.get(item.builtinKey);
+                    if (change != null) {
+                        if (change.deleted) continue;
+                        change.applyTo(item);
+                    }
+                    loaded.add(item);
+                }
             }
 
             // Room 使用者新增資料
@@ -329,22 +338,20 @@ public class EncyclopediaActivity extends AppCompatActivity {
         }
     }
     // 判斷指定圖鑑是否已收藏
+    private static String keyFor(Item item) {
+        return item.builtinKey != null ? item.builtinKey : FavoriteKeys.itemKey(item.atlasId, item.name);
+    }
+
     private boolean isItemFavorite(Item item) {
 
-        String key = FavoriteKeys.itemKey(
-                item.atlasId,
-                item.name
-        );
+        String key = keyFor(item);
 
         return key != null && favoriteKeys.contains(key);
     }
     // 切換圖鑑卡片的收藏狀態
     private void toggleItemFavorite(Item item) {
 
-        String itemKey = FavoriteKeys.itemKey(
-                item.atlasId,
-                item.name
-        );
+        String itemKey = keyFor(item);
 
         // 避免無效識別及重複操作
         if (itemKey == null

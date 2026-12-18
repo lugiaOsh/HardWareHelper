@@ -2,6 +2,7 @@ package tw.edu.niu.hardwarehelper.models;
 
 public class Item {
     public transient int atlasId;
+    public transient String builtinKey;
     public transient String keyword;
 
     // 名稱

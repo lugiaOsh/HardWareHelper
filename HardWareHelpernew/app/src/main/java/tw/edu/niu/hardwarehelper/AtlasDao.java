@@ -7,6 +7,12 @@ import java.util.List;
 
 @Dao
 public interface AtlasDao {
+    @Insert(onConflict = androidx.room.OnConflictStrategy.REPLACE)
+    void saveBuiltin(BuiltinChange change);
+
+    @Query("SELECT * FROM builtin_changes WHERE ownerKey=:ownerKey")
+    List<BuiltinChange> builtinChanges(String ownerKey);
+
     @Query("DELETE FROM user_atlas WHERE id=:id AND ownerUid IS :owner AND isUserAdded=1")
     int deleteOwned(int id, String owner);
 

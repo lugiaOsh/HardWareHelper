@@ -89,7 +89,7 @@ public class EncyclopediaDetailActivity
 
         pinConfig = findViewById(R.id.pinConfig);
         int atlasId = getIntent().getIntExtra("atlasId", 0);
-        if (atlasId > 0) {
+        if (atlasId > 0 || getIntent().getStringExtra("builtinKey") != null) {
             findViewById(R.id.atlasActions).setVisibility(View.VISIBLE);
             View edit = findViewById(R.id.editAtlas);
             View delete = findViewById(R.id.deleteAtlas);
@@ -271,6 +271,13 @@ public class EncyclopediaDetailActivity
     }
 
     private void deleteAtlas(int id, View edit, View delete) {
+        String ownerKey = FavoriteKeys.ownerKey(this);
+        String builtinKey = getIntent().getStringExtra("builtinKey");
+        if (builtinKey != null && !ownerKey.equals(getIntent().getStringExtra("atlasOwner"))) {
+            Toast.makeText(this, R.string.atlas_unavailable, Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
         edit.setEnabled(false);
         delete.setEnabled(false);
         String owner = AppDatabase.currentOwnerUid(this);
@@ -278,7 +285,16 @@ public class EncyclopediaDetailActivity
         db.getTransactionExecutor().execute(() -> {
             int result;
             try {
-                result = db.atlasDao().deleteOwned(id, owner);
+                result = db.runInTransaction(() -> {
+                    if (builtinKey != null) {
+                        BuiltinChange change = new BuiltinChange(ownerKey, builtinKey);
+                        change.deleted = true;
+                        db.atlasDao().saveBuiltin(change);
+                        db.favoriteDao().deleteFavorite(ownerKey, builtinKey);
+                        return 1;
+                    }
+                    return db.atlasDao().deleteOwned(id, owner);
+                });
             } catch (android.database.SQLException error) {
                 result = -1;
             }
@@ -302,7 +318,8 @@ public class EncyclopediaDetailActivity
 
         Button btnFavorite = findViewById(R.id.btnFavorite);
 
-        String itemKey = FavoriteKeys.itemKey(atlasId, item.name);
+        String builtinKey = getIntent().getStringExtra("builtinKey");
+        String itemKey = builtinKey != null ? builtinKey : FavoriteKeys.itemKey(atlasId, item.name);
 
         // 無法取得圖鑑識別時，不開放收藏
         if (itemKey == null) {

@@ -46,6 +46,7 @@ public class AddActivity extends AppCompatActivity {
 
     private String saveImagePath = "";
     private int atlasId;
+    private String builtinKey;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -86,7 +87,8 @@ public class AddActivity extends AppCompatActivity {
 
         Intent source = getIntent();
         atlasId = source.getIntExtra("atlasId", 0);
-        if (atlasId > 0) {
+        builtinKey = source.getStringExtra("builtinKey");
+        if (atlasId > 0 || builtinKey != null) {
             ((TextView) findViewById(R.id.textView2)).setText(R.string.edit_atlas);
             btnSave.setText(R.string.save_atlas_changes);
             if (savedInstanceState == null) {
@@ -102,6 +104,9 @@ public class AddActivity extends AppCompatActivity {
         if (savedInstanceState != null) saveImagePath = savedInstanceState.getString("imagePath", "");
         if (saveImagePath != null && !saveImagePath.isEmpty()) {
             Glide.with(this).load(new File(saveImagePath)).into(imageView);
+        } else if (builtinKey != null && source.getStringExtra("image") != null) {
+            imageView.setImageResource(getResources().getIdentifier(
+                    source.getStringExtra("image"), "drawable", getPackageName()));
         }
 
         btnSave.setOnClickListener(v -> saveItem());
@@ -313,12 +318,27 @@ public class AddActivity extends AppCompatActivity {
 
         item.isUserAdded = true;
 
+        String ownerKey = FavoriteKeys.ownerKey(this);
+        if (builtinKey != null && !ownerKey.equals(getIntent().getStringExtra("atlasOwner"))) {
+            saveError(R.string.atlas_unavailable);
+            return;
+        }
         btnSave.setEnabled(false);
         AppDatabase db = AppDatabase.getInstance(this);
         db.getTransactionExecutor().execute(() -> {
             try {
                 AtlasDao dao = db.atlasDao();
-                if (atlasId > 0) {
+                if (builtinKey != null) {
+                    BuiltinChange change = new BuiltinChange(ownerKey, builtinKey);
+                    change.name = item.name;
+                    change.title = item.title;
+                    change.description = item.description;
+                    change.category = item.category;
+                    change.application = item.app;
+                    change.keyword = item.keyword;
+                    change.imagePath = item.imagePath;
+                    dao.saveBuiltin(change);
+                } else if (atlasId > 0) {
                     int changed = dao.updateOwned(atlasId, item.ownerUid, item.name, item.title,
                             item.description, item.category, item.imagePath, item.keyword, item.app);
                     if (changed != 1) {
@@ -337,7 +357,7 @@ public class AddActivity extends AppCompatActivity {
 
                 Toast.makeText(
                         this,
-                        atlasId > 0 ? getString(R.string.atlas_updated) : "新增成功",
+                        (atlasId > 0 || builtinKey != null) ? getString(R.string.atlas_updated) : "新增成功",
                         Toast.LENGTH_SHORT
                 ).show();
 

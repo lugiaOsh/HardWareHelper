@@ -9,6 +9,10 @@ public class userItem {
     public int id;
     // null 表示此裝置的訪客資料，包含升級前無法辨識擁有者的項目。
     public String ownerUid;
+    public String cloudId;
+    public String revision;
+    public boolean pending;
+    public boolean deleted;
 
     public String name;
     public String title;

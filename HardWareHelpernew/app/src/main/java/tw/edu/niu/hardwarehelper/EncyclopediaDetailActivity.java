@@ -293,7 +293,10 @@ public class EncyclopediaDetailActivity
                         db.favoriteDao().deleteFavorite(ownerKey, builtinKey);
                         return 1;
                     }
-                    return db.atlasDao().deleteOwned(id, owner);
+                    int count = owner == null ? db.atlasDao().deleteOwned(id, null)
+                            : db.atlasDao().queueDelete(id, owner);
+                    if (count == 1) db.favoriteDao().deleteFavorite(ownerKey, "custom:" + id);
+                    return count;
                 });
             } catch (android.database.SQLException error) {
                 result = -1;

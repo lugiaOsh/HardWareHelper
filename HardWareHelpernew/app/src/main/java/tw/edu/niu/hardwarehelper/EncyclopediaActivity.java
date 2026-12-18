@@ -180,8 +180,17 @@ public class EncyclopediaActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        sync = AtlasSync.start(this, this::reloadData);
 
         reloadData();
+    }
+
+    private AtlasSync sync;
+
+    @Override
+    protected void onPause() {
+        if (sync != null) sync.stop();
+        super.onPause();
     }
 
     private int loadVersion;

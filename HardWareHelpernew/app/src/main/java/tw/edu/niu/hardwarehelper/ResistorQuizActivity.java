@@ -82,7 +82,8 @@ public class ResistorQuizActivity extends AppCompatActivity {
         int a, b, c;
 
         do {
-            a = random.nextInt(10);
+            // 原本第一環可能出現黑色（0）的問題，修正後，限制為 1～9。
+            a = random.nextInt(9) + 1;
             b = random.nextInt(10);
             c = random.nextInt(5);
 
@@ -95,63 +96,83 @@ public class ResistorQuizActivity extends AppCompatActivity {
         band2.setBackgroundColor(colors[b]);
         band3.setBackgroundColor(colors[c]);
 
-        // 建立三種不同色環誤判的錯誤選項
+        // 修正原因：原本第三環倍率錯誤選項固定被排除，
+        // 且錯誤數值具有固定的生成規律，
+        // 玩家可能不需完整判讀色環即可答對。
+        // 改為三種隨機出題模式，並隨機產生錯誤選項。
+
         LinkedHashSet<Integer> optionSet = new LinkedHashSet<>();
 
         optionSet.add(rightAns);
 
-// 第一環數字看錯
-        int wrong1 = calculateResistance((a + 1) % 10, b, c);
+        // 隨機選擇題型
+        int questionType = random.nextInt(3);
 
-// 第二環數字看錯
-        int wrong2 = calculateResistance(a, (b + 1) % 10, c);
+        // A：有效數字判讀（倍率相同）
+        if (questionType == 0) {
 
-// 第三環倍率看錯
-        int wrong3 = calculateResistance(a, b, (c + 1) % 5);
+            while (optionSet.size() < 3) {
 
-// 加入錯誤答案
-        if (wrong1 != rightAns) {
-            optionSet.add(wrong1);
-        }
+                int wrong = calculateResistance(
+                        random.nextInt(9) + 1,
+                        random.nextInt(10),
+                        c
+                );
 
-        if (wrong2 != rightAns) {
-            optionSet.add(wrong2);
-        }
-
-        if (wrong3 != rightAns) {
-            optionSet.add(wrong3);
-        }
-
-// 如果已經有三個以上選項，只保留正確答案及兩個錯誤答案
-        while (optionSet.size() > 3) {
-            Integer lastValue = null;
-
-            for (Integer value : optionSet) {
-                if (value != rightAns) {
-                    lastValue = value;
-                }
-            }
-
-            if (lastValue != null) {
-                optionSet.remove(lastValue);
-            }
-        }
-
-// 如果選項不足三個，補充其他錯誤答案
-        while (optionSet.size() < 3) {
-
-            int wrong = calculateResistance(
-                    random.nextInt(10),
-                    random.nextInt(10),
-                    random.nextInt(5)
-            );
-
-            if (wrong != rightAns) {
                 optionSet.add(wrong);
             }
         }
 
-// 轉換成陣列
+        // B：倍率判讀（前兩環相同）
+        else if (questionType == 1) {
+
+            while (optionSet.size() < 3) {
+
+                int wrong = calculateResistance(
+                        a,
+                        b,
+                        random.nextInt(5)
+                );
+
+                optionSet.add(wrong);
+            }
+        }
+
+        // C：綜合判讀（有效數字與倍率混合變動）
+        else {
+
+            int wrongC1;
+            int wrongC2;
+
+            // 隨機選擇兩個不同於正確答案的倍率
+            do {
+                wrongC1 = random.nextInt(5);
+            } while (wrongC1 == c);
+
+            do {
+                wrongC2 = random.nextInt(5);
+            } while (wrongC2 == c || wrongC2 == wrongC1);
+
+            // 第一個錯誤選項：僅倍率不同
+            optionSet.add(
+                    calculateResistance(a, b, wrongC1)
+            );
+
+            // 第二個錯誤選項：有效數字與倍率皆不同
+            int wrongA;
+            int wrongB;
+
+            do {
+                wrongA = random.nextInt(9) + 1;
+                wrongB = random.nextInt(10);
+            } while (wrongA == a && wrongB == b);
+
+            optionSet.add(
+                    calculateResistance(wrongA, wrongB, wrongC2)
+            );
+        }
+
+        // 轉換成陣列
         int[] options = new int[3];
 
         int index = 0;
@@ -160,7 +181,7 @@ public class ResistorQuizActivity extends AppCompatActivity {
             options[index++] = value;
         }
 
-// 隨機排列三個選項
+        // 隨機排列三個選項
         for (int i = options.length - 1; i > 0; i--) {
 
             int j = random.nextInt(i + 1);
@@ -170,7 +191,7 @@ public class ResistorQuizActivity extends AppCompatActivity {
             options[j] = temp;
         }
 
-// 設定按鈕文字
+        // 設定按鈕文字
         button1.setText(String.valueOf(options[0]));
         button2.setText(String.valueOf(options[1]));
         button3.setText(String.valueOf(options[2]));

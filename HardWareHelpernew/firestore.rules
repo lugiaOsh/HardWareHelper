@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /atlasUsers/{uid}/items/{id} {
+      function owner() { return request.auth != null && request.auth.uid == uid; }
+      allow read: if owner();
+      allow create, update: if owner()
+        && request.resource.data.revision is string
+        && request.resource.data.deleted is bool
+        && (request.resource.data.deleted || request.resource.data.name is string);
+    }
+  }
+}

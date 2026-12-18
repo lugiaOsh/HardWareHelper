@@ -346,6 +346,11 @@ public class AddActivity extends AppCompatActivity {
                         return;
                     }
                 } else {
+                    if (item.ownerUid != null) {
+                        item.cloudId = java.util.UUID.randomUUID().toString();
+                        item.revision = java.util.UUID.randomUUID().toString();
+                        item.pending = true;
+                    }
                     dao.insert(item);
                 }
             } catch (android.database.SQLException error) {

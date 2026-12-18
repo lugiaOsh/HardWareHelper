@@ -16,7 +16,7 @@ import com.google.firebase.auth.FirebaseUser;
                 FavoriteItem.class,
                 BuiltinChange.class
         },
-        version = 4
+        version = 5
 )
 public abstract class AppDatabase extends RoomDatabase {
 
@@ -62,6 +62,19 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    private static final Migration MIGRATION_4_5 = new Migration(4, 5) {
+        @Override
+        public void migrate(SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE user_atlas ADD COLUMN cloudId TEXT");
+            db.execSQL("ALTER TABLE user_atlas ADD COLUMN revision TEXT");
+            db.execSQL("ALTER TABLE user_atlas ADD COLUMN pending INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE user_atlas ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("UPDATE user_atlas SET cloudId=lower(hex(randomblob(16))), "
+                    + "revision=lower(hex(randomblob(16))), pending=1 "
+                    + "WHERE ownerUid IS NOT NULL AND isUserAdded=1");
+        }
+    };
+
     public static synchronized AppDatabase getInstance(Context context) {
         if (instance == null) {
             instance = Room.databaseBuilder(context.getApplicationContext(),
@@ -69,7 +82,7 @@ public abstract class AppDatabase extends RoomDatabase {
                     .addMigrations(
                             MIGRATION_1_2,
                             MIGRATION_2_3,
-                            MIGRATION_3_4
+                            MIGRATION_3_4, MIGRATION_4_5
                     )
                     .build();
         }

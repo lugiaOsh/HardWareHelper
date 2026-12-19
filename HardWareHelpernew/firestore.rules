@@ -9,5 +9,16 @@ service cloud.firestore {
         && request.resource.data.deleted is bool
         && (request.resource.data.deleted || request.resource.data.name is string);
     }
+    match /atlasUsers/{uid}/favorites/{id} {
+      function owner() { return request.auth != null && request.auth.uid == uid; }
+      allow read: if owner();
+      allow create, update: if owner()
+        && request.resource.data.keys().hasOnly(['itemKey', 'createdAt', 'deleted', 'revision'])
+        && request.resource.data.itemKey is string
+        && request.resource.data.itemKey.matches('^(builtin|cloud):.+$')
+        && request.resource.data.createdAt is int
+        && request.resource.data.deleted is bool
+        && request.resource.data.revision is string;
+    }
   }
 }

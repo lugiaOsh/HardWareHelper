@@ -16,13 +16,17 @@ import com.google.firebase.auth.FirebaseUser;
                 FavoriteItem.class,
                 BuiltinChange.class
         },
-        version = 5
+        version = 6
 )
 public abstract class AppDatabase extends RoomDatabase {
 
     public abstract AtlasDao atlasDao();
     public abstract FavoriteDao favoriteDao();
     private static AppDatabase instance;
+
+    boolean toggleFavorite(String ownerKey, String itemKey) {
+        return runInTransaction(() -> favoriteDao().toggle(ownerKey, itemKey));
+    }
 
     public static String currentOwnerUid(Context context) {
         if (FirebaseApp.getApps(context).isEmpty()) return null;
@@ -75,6 +79,23 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    static final Migration MIGRATION_5_6 = new Migration(5, 6) {
+        @Override
+        public void migrate(SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE atlas_favorites ADD COLUMN pendingRevision TEXT");
+            db.execSQL("ALTER TABLE atlas_favorites ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0");
+            // 只轉換同帳號的個人圖鑑。訪客與已無對應圖鑑的舊編號留在本機。
+            db.execSQL("UPDATE atlas_favorites SET itemKey=COALESCE(("
+                    + "SELECT 'cloud:' || cloudId FROM user_atlas "
+                    + "WHERE 'uid:' || ownerUid = atlas_favorites.ownerKey "
+                    + "AND 'custom:' || id = atlas_favorites.itemKey "
+                    + "AND isUserAdded=1 AND deleted=0 AND cloudId <> ''"
+                    + "), itemKey) WHERE ownerKey LIKE 'uid:%' AND itemKey LIKE 'custom:%'");
+            db.execSQL("UPDATE atlas_favorites SET pendingRevision='legacy' "
+                    + "WHERE ownerKey LIKE 'uid:%' AND (itemKey LIKE 'builtin:%' OR itemKey LIKE 'cloud:%')");
+        }
+    };
+
     public static synchronized AppDatabase getInstance(Context context) {
         if (instance == null) {
             instance = Room.databaseBuilder(context.getApplicationContext(),
@@ -82,7 +103,7 @@ public abstract class AppDatabase extends RoomDatabase {
                     .addMigrations(
                             MIGRATION_1_2,
                             MIGRATION_2_3,
-                            MIGRATION_3_4, MIGRATION_4_5
+                            MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6
                     )
                     .build();
         }

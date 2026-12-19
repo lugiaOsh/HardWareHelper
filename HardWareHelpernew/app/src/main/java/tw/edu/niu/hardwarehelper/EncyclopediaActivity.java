@@ -15,7 +15,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 
 import tw.edu.niu.hardwarehelper.adapters.ItemAdapter;
@@ -181,15 +180,18 @@ public class EncyclopediaActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         sync = AtlasSync.start(this, this::reloadData);
+        favoriteSync = FavoriteSync.start(this, this::reloadData);
 
         reloadData();
     }
 
     private AtlasSync sync;
+    private FavoriteSync favoriteSync;
 
     @Override
     protected void onPause() {
         if (sync != null) sync.stop();
+        if (favoriteSync != null) favoriteSync.stop();
         super.onPause();
     }
 
@@ -236,6 +238,7 @@ public class EncyclopediaActivity extends AppCompatActivity {
 
                 Item item = new Item();
                 if (u.isUserAdded) item.atlasId = u.id;
+                item.cloudId = u.cloudId;
                 item.keyword = u.keyword;
 
                 item.name = u.name;
@@ -277,13 +280,7 @@ public class EncyclopediaActivity extends AppCompatActivity {
 
         displayList.clear();
 
-        // 統一大小寫及移除前後空白
-        String query = normalizeText(keyword);
-
-        // 支援多關鍵詞搜尋
-        String[] keywords = query.isEmpty()
-                ? new String[0]
-                : query.split("\\s+");
+        AtlasSearch search = new AtlasSearch(keyword);
 
         for (Item item : fullList) {
 
@@ -303,31 +300,7 @@ public class EncyclopediaActivity extends AppCompatActivity {
                 }
             }
 
-            // 整合所有可搜尋欄位
-            String searchableText =
-                    normalizeText(item.name) + " " +
-                            normalizeText(item.title) + " " +
-                            normalizeText(item.desc) + " " +
-                            normalizeText(item.keyword) + " " +
-                            normalizeText(item.application) + " " +
-                            normalizeText(item.type) + " " +
-                            normalizeText(item.voltage) + " " +
-                            normalizeText(item.packageName) + " " +
-                            normalizeText(item.pins) + " " +
-                            normalizeText(item.pinConfig);
-
-            // 確認所有關鍵詞是否符合
-            boolean matched = true;
-
-            for (String word : keywords) {
-
-                if (!searchableText.contains(word)) {
-                    matched = false;
-                    break;
-                }
-            }
-
-            if (matched) {
+            if (search.matches(item)) {
                 displayList.add(item);
             }
         }
@@ -348,7 +321,8 @@ public class EncyclopediaActivity extends AppCompatActivity {
     }
     // 判斷指定圖鑑是否已收藏
     private static String keyFor(Item item) {
-        return item.builtinKey != null ? item.builtinKey : FavoriteKeys.itemKey(item.atlasId, item.name);
+        return item.builtinKey != null ? item.builtinKey
+                : FavoriteKeys.itemKey(item.atlasId, item.name, item.cloudId);
     }
 
     private boolean isItemFavorite(Item item) {
@@ -383,30 +357,7 @@ public class EncyclopediaActivity extends AppCompatActivity {
 
             try {
 
-                boolean favorite = db.runInTransaction(() -> {
-
-                    FavoriteDao dao = db.favoriteDao();
-
-                    boolean current =
-                            dao.isFavorite(ownerKey, itemKey) > 0;
-
-                    if (current) {
-
-                        // 取消收藏
-                        dao.deleteFavorite(ownerKey, itemKey);
-
-                    } else {
-
-                        // 新增收藏
-                        dao.insert(new FavoriteItem(
-                                ownerKey,
-                                itemKey,
-                                System.currentTimeMillis()
-                        ));
-                    }
-
-                    return !current;
-                });
+                boolean favorite = db.toggleFavorite(ownerKey, itemKey);
 
                 runOnUiThread(() -> {
 
@@ -470,15 +421,6 @@ public class EncyclopediaActivity extends AppCompatActivity {
                 });
             }
         });
-    }
-    // 統一搜尋文字格式
-    private String normalizeText(String text) {
-
-        if (text == null) {
-            return "";
-        }
-
-        return text.trim().toLowerCase(Locale.ROOT);
     }
     // 更新分類按鈕的選取狀態
     private void updateFilterButtons() {

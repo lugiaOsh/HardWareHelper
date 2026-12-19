@@ -11,6 +11,9 @@
     <string name="atlas_updated">已儲存修改</string>
     <string name="atlas_unavailable">項目不存在或帳號已變更，請重新開啟圖鑑</string>
     <string name="atlas_save_failed">儲存失敗，請再試一次</string>
+    <string name="favorite_sync_denied">收藏同步權限不足，請檢查 Firestore 規則</string>
+    <string name="favorite_sync_sign_in">無法驗證帳號，請重新登入以同步收藏</string>
+    <string name="favorite_sync_failed">收藏同步未完成，請稍後重新開啟圖鑑</string>
     <string name="app_name">HardWareHelper</string>
     <string name="google_login">Google 登入</string>
     <string name="google_signed_in">已登入 · 查看帳號</string>

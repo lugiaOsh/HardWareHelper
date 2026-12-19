@@ -1,6 +1,7 @@
 package tw.edu.niu.hardwarehelper;
 
 import androidx.annotation.NonNull;
+import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 
 @Entity(
@@ -20,6 +21,13 @@ public class FavoriteItem {
     // 收藏時間
     public long createdAt;
 
+    // null 表示無待上傳變更。舊版收藏只有在雲端尚無此筆紀錄時才匯入。
+    static final String LEGACY = "legacy";
+    public String pendingRevision;
+
+    @ColumnInfo(defaultValue = "0")
+    public boolean deleted;
+
     public FavoriteItem(
             @NonNull String ownerKey,
             @NonNull String itemKey,
@@ -28,5 +36,10 @@ public class FavoriteItem {
         this.ownerKey = ownerKey;
         this.itemKey = itemKey;
         this.createdAt = createdAt;
+    }
+
+    boolean accepts(String revision) {
+        return pendingRevision == null || LEGACY.equals(pendingRevision)
+                || pendingRevision.equals(revision);
     }
 }

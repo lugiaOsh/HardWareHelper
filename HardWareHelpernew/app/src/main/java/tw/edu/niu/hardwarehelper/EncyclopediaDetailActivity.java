@@ -56,6 +56,9 @@ public class EncyclopediaDetailActivity
 
     CardView basicCard;
 
+    private String favoriteKey;
+    private FavoriteSync favoriteSync;
+
     private final ActivityResultLauncher<Intent> editor = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == RESULT_OK) finish();
@@ -273,7 +276,7 @@ public class EncyclopediaDetailActivity
     private void deleteAtlas(int id, View edit, View delete) {
         String ownerKey = FavoriteKeys.ownerKey(this);
         String builtinKey = getIntent().getStringExtra("builtinKey");
-        if (builtinKey != null && !ownerKey.equals(getIntent().getStringExtra("atlasOwner"))) {
+        if (!ownerKey.equals(getIntent().getStringExtra("atlasOwner"))) {
             Toast.makeText(this, R.string.atlas_unavailable, Toast.LENGTH_LONG).show();
             finish();
             return;
@@ -290,12 +293,12 @@ public class EncyclopediaDetailActivity
                         BuiltinChange change = new BuiltinChange(ownerKey, builtinKey);
                         change.deleted = true;
                         db.atlasDao().saveBuiltin(change);
-                        db.favoriteDao().deleteFavorite(ownerKey, builtinKey);
+                        db.favoriteDao().setFavorite(ownerKey, builtinKey, false);
                         return 1;
                     }
                     int count = owner == null ? db.atlasDao().deleteOwned(id, null)
                             : db.atlasDao().queueDelete(id, owner);
-                    if (count == 1) db.favoriteDao().deleteFavorite(ownerKey, "custom:" + id);
+                    if (count == 1) db.favoriteDao().setFavorite(ownerKey, favoriteKey, false);
                     return count;
                 });
             } catch (android.database.SQLException error) {
@@ -322,21 +325,34 @@ public class EncyclopediaDetailActivity
         Button btnFavorite = findViewById(R.id.btnFavorite);
 
         String builtinKey = getIntent().getStringExtra("builtinKey");
-        String itemKey = builtinKey != null ? builtinKey : FavoriteKeys.itemKey(atlasId, item.name);
+        favoriteKey = builtinKey != null ? builtinKey : FavoriteKeys.itemKey(
+                atlasId, item.name, getIntent().getStringExtra("cloudId"));
 
         // 無法取得圖鑑識別時，不開放收藏
-        if (itemKey == null) {
+        if (favoriteKey == null) {
             btnFavorite.setEnabled(false);
             return;
         }
 
-        // 讀取原本的收藏狀態
-        updateFavorite(btnFavorite, itemKey, false);
-
         // 點擊收藏或取消收藏
         btnFavorite.setOnClickListener(v -> {
-            updateFavorite(btnFavorite, itemKey, true);
+            updateFavorite(btnFavorite, favoriteKey, true);
         });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (favoriteKey == null) return;
+        Button button = findViewById(R.id.btnFavorite);
+        favoriteSync = FavoriteSync.start(this, () -> updateFavorite(button, favoriteKey, false));
+        updateFavorite(button, favoriteKey, false);
+    }
+
+    @Override
+    protected void onPause() {
+        if (favoriteSync != null) favoriteSync.stop();
+        super.onPause();
     }
     // 讀取或切換收藏狀態
     private void updateFavorite(
@@ -350,39 +366,14 @@ public class EncyclopediaDetailActivity
 
         // 避免使用者連續點擊
         button.setEnabled(false);
+        if (!ownerKey.equals(getIntent().getStringExtra("atlasOwner"))) return;
 
         db.getTransactionExecutor().execute(() -> {
 
             try {
 
-                boolean favorite = db.runInTransaction(() -> {
-
-                    FavoriteDao dao = db.favoriteDao();
-
-                    boolean current =
-                            dao.isFavorite(ownerKey, itemKey) > 0;
-
-                    if (!toggle) {
-                        return current;
-                    }
-
-                    if (current) {
-
-                        // 取消收藏
-                        dao.deleteFavorite(ownerKey, itemKey);
-
-                    } else {
-
-                        // 新增收藏
-                        dao.insert(new FavoriteItem(
-                                ownerKey,
-                                itemKey,
-                                System.currentTimeMillis()
-                        ));
-                    }
-
-                    return !current;
-                });
+                boolean favorite = toggle ? db.toggleFavorite(ownerKey, itemKey)
+                        : db.favoriteDao().isFavorite(ownerKey, itemKey) > 0;
 
                 runOnUiThread(() -> {
 

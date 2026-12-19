@@ -152,6 +152,7 @@ public class ItemAdapter
             // 傳完整資料
             intent.putExtra("name", item.name);
             intent.putExtra("atlasId", item.atlasId);
+            intent.putExtra("cloudId", item.cloudId);
             intent.putExtra("builtinKey", item.builtinKey);
             intent.putExtra("atlasOwner", tw.edu.niu.hardwarehelper.FavoriteKeys.ownerKey(v.getContext()));
             intent.putExtra("category", item.type);

@@ -23,7 +23,7 @@ import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
-// Room owns local IDs (also used by favorites). Only cloudId crosses devices.
+// Room owns local IDs. Only cloudId crosses devices.
 final class AtlasSync {
     private static final Executor IO = Executors.newSingleThreadExecutor();
     private final Context context;
@@ -162,7 +162,8 @@ final class AtlasSync {
             if (deleted) {
                 if (current == null) return false;
                 dao.deleteOwned(current.id, uid);
-                db.favoriteDao().deleteFavorite("uid:" + uid, "custom:" + current.id);
+                db.favoriteDao().deleteFavorite("uid:" + uid,
+                        FavoriteKeys.itemKey(current.id, current.name, key));
             } else if (current == null) {
                 dao.insert(row);
             } else {
